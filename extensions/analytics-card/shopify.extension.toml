@@ -1,0 +1,11 @@
+# Learn more: https://shopify.dev/docs/apps/analytics
+api_version = "2024-10"
+
+[[extensions]]
+type = "ui_extension"
+name = "YOY Inventory Forecast"
+handle = "yoy-inventory-forecast"
+
+[[extensions.targeting]]
+module = "./src/AnalyticsCard.tsx"
+target = "admin.analytics.card.render"

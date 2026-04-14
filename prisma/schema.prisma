@@ -1,0 +1,108 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Session {
+  id            String    @id
+  shop          String
+  state         String
+  isOnline      Boolean   @default(false)
+  scope         String?
+  expires       DateTime?
+  accessToken   String
+  userId        BigInt?
+  firstName     String?
+  lastName      String?
+  email         String?
+  accountOwner  Boolean   @default(false)
+  locale        String?
+  collaborator  Boolean?  @default(false)
+  emailVerified Boolean?  @default(false)
+}
+
+model Product {
+  id               String   @id
+  shopDomain       String
+  shopifyVariantId String?
+  title            String
+  vendor           String?
+  productType      String?
+  sku              String?
+  currentInventory Int      @default(0)
+  inventoryItemId  String?
+  firstSeenAt      DateTime @default(now())
+  lastSyncedAt     DateTime?
+  status           String   @default("active")
+
+  dailySales     DailySalesAggregate[]
+  leadTimeConfig LeadTimeConfig?
+  forecasts      Forecast[]
+
+  @@index([shopDomain])
+  @@index([vendor])
+  @@index([sku])
+}
+
+model DailySalesAggregate {
+  id         Int      @id @default(autoincrement())
+  productId  String
+  date       DateTime
+  unitsSold  Int      @default(0)
+  revenue    Float    @default(0)
+  orderCount Int      @default(0)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, date])
+  @@index([productId, date])
+  @@index([date])
+}
+
+model LeadTimeConfig {
+  id              Int    @id @default(autoincrement())
+  productId       String? @unique
+  vendor          String?
+  leadTimeDays    Int
+  safetyStockDays Int    @default(7)
+
+  product Product? @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([vendor])
+}
+
+model ShopSettings {
+  id                     Int      @id @default(autoincrement())
+  shopDomain             String   @unique
+  defaultLeadTimeDays    Int      @default(14)
+  defaultSafetyStockDays Int      @default(7)
+  velocityWindowDays     Int      @default(30)
+  yoyComparisonMode      String   @default("calendar_month")
+  syncCursor             String?
+  lastFullSyncAt         DateTime?
+}
+
+model Forecast {
+  id                    Int       @id @default(autoincrement())
+  productId             String
+  computedAt            DateTime  @default(now())
+  velocityRaw           Float
+  velocityWeighted      Float
+  yoyGrowthRate         Float?
+  yoyDataQuality        String    @default("insufficient")
+  estimatedStockoutDate DateTime?
+  reorderDate           DateTime?
+  currentInventory      Int
+  leadTimeDaysUsed      Int
+  safetyStockDaysUsed   Int
+  urgency               String    @default("OK")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, computedAt])
+  @@index([urgency])
+}
